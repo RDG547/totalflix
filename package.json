@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "check": "tsc --noEmit",
-    "postinstall": "node scripts/patch-jwks-rsa.cjs"
+    "postinstall": "node scripts/patch-jwks-rsa.cjs",
+    "prebuild": "node scripts/prepare-browser-engines.cjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.4",

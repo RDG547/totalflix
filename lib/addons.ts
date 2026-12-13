@@ -1,7 +1,7 @@
 export type Resource = { name: string; types?: string[]; idPrefixes?: string[] };
 export type Manifest = { id: string; name: string; version: string; description?: string; logo?: string; background?: string; types: string[]; resources: (string | Resource)[]; idPrefixes?: string[]; catalogs?: { type: string; id: string; name?: string; extra?: {name:string;isRequired?:boolean}[] }[]; behaviorHints?: { configurationRequired?: boolean; configurable?: boolean } };
 export type InstalledAddon = { url: string; manifest: Manifest; enabled: boolean };
-export type Stream = { name?: string; title?: string; description?: string; url?: string; infoHash?: string; fileIdx?: number; externalUrl?: string; behaviorHints?: { notWebReady?: boolean; proxyHeaders?: unknown; videoSize?: number }; addon: string };
+export type Stream = { name?: string; title?: string; description?: string; url?: string; infoHash?: string; fileIdx?: number; sources?: string[]; externalUrl?: string; behaviorHints?: { notWebReady?: boolean; proxyHeaders?: unknown; videoSize?: number }; addon: string };
 export type Subtitle = { id?: string; lang?: string; url: string };
 export type CatalogItem = { id: string; name: string; type?: string; poster?: string; description?: string };
 export type AddonVideoItem={id:string;title?:string;season?:number;episode?:number;released?:string};
@@ -111,12 +111,23 @@ export function streamLabel(s:Stream):string{
  const k=streamKind(s);
  if(k!=="unsupported")return k.toUpperCase()+(streamNeedsProxy(s)?" · Compatibilidade":"");
  if(typeof s.externalUrl==="string"){try{publicHttps(s.externalUrl);return "Player externo";}catch{}}
- if(s.infoHash)return "P2P · requer servidor de streaming";
+ if(torrentMagnet(s))return "P2P · WebTorrent (experimental)";
  return "Fonte não compatível";
 }
 export function externalStreamUrl(s:Stream):string|null{
  try{return typeof s.externalUrl==="string"?publicHttps(s.externalUrl).toString():null;}catch{return null;}
 }
+export function torrentMagnet(s:Stream):string|null{
+ let hash=typeof s.infoHash==="string"?s.infoHash:"";
+ let trackers:string[]=[];
+ if(typeof s.url==="string"&&s.url.startsWith("magnet:")){try{const params=new URL(s.url).searchParams;hash=params.get("xt")?.replace(/^urn:btih:/i,"")||hash;trackers=params.getAll("tr");}catch{}}
+ if(!/^(?:[a-f0-9]{40}|[a-z2-7]{32})$/i.test(hash))return null;
+ if(Array.isArray(s.sources))trackers.push(...s.sources.filter(x=>typeof x==="string"&&x.startsWith("tracker:")).map(x=>x.slice(8)));
+ const out=new URLSearchParams({xt:"urn:btih:"+hash});
+ for(const raw of Array.from(new Set(trackers)).slice(0,12)){try{const u=new URL(raw);if(u.protocol==="wss:"&&!u.username&&!u.password&&u.hostname.includes(".")&&!/^[\d.]+$/.test(u.hostname)&&!/\.(local|localhost|internal|test|home|lan)$/.test(u.hostname))out.append("tr",u.toString());}catch{}}
+ return "magnet:?"+out.toString();
+}
+export function canSelectStream(s:Stream):boolean{return streamKind(s)!=="unsupported"||Boolean(externalStreamUrl(s)||torrentMagnet(s));}
 export async function queryStreams(addons: InstalledAddon[], type:string, ids:string[], signal:AbortSignal):Promise<Stream[]> {
   const calls=addons.flatMap(a=>{
     const matching=ids.filter(i=>supports(a,"stream",type,i));
@@ -126,7 +137,7 @@ export async function queryStreams(addons: InstalledAddon[], type:string, ids:st
   const settled=await Promise.allSettled(calls);
   if(calls.length && settled.every(r=>r.status==="rejected")) throw new Error("Os servidores dos addons não responderam após novas tentativas. Tente novamente em instantes.");
   const seen=new Set<string>();
-  return settled.flatMap(r=>r.status==="fulfilled"?r.value:[]).filter(s=>{const key=s.url||s.infoHash||s.externalUrl;if(typeof key!=="string"||seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>{
+  return settled.flatMap(r=>r.status==="fulfilled"?r.value:[]).filter(s=>{const key=s.url||(s.infoHash?s.infoHash+":"+(s.fileIdx??""):s.externalUrl);if(typeof key!=="string"||seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>{
     const score=(s:Stream)=>{const t=String(s.name||"")+" "+String(s.title||"")+" "+String(s.description||"");return (/\b(pt-br|dublado|dual|portugu[eê]s)\b/i.test(t)?100:0)+(/4k|2160p/i.test(t)?4:/1080p/i.test(t)?3:/720p/i.test(t)?2:1)+(streamKind(s)!=="unsupported"?1000:0);};return score(b)-score(a);
   });
 }

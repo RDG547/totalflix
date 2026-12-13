@@ -4,7 +4,7 @@ import {useParams} from "next/navigation";
 import Link from "next/link";
 import {ArrowLeft,Puzzle,Radio} from "lucide-react";
 import {useAddons} from "@/hooks/useAddons";
-import {addonKey,catalogCategory,endpoint,queryStreams,readJson,streamKind,streamLabel,externalStreamUrl,supports,type InstalledAddon,type Stream,type Subtitle,type AddonVideoItem} from "@/lib/addons";
+import {addonKey,catalogCategory,endpoint,queryStreams,readJson,streamKind,streamLabel,canSelectStream,supports,type InstalledAddon,type Stream,type Subtitle,type AddonVideoItem} from "@/lib/addons";
 import {LinkGate} from "@/components/LinkGate";
 import AddonPlayback from "@/components/AddonPlayback";
 
@@ -87,7 +87,7 @@ function Sources({addon,type,ids,live,onNext,contentKey}:{contentKey:string;addo
  return <div className="flex h-full min-h-0 flex-col overflow-hidden">
   {selected?<AddonPlayback stream={selected} contentKey={contentKey} live={live} subtitles={subtitles} onNext={onNext} onBack={()=>setSelected(null)}/>:<div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
    <h2 className="font-bold">Fontes dos addons</h2>{loading&&<p>Carregando fontes...</p>}{error&&<p role="alert">{error}</p>}{!loading&&<button className="text-sm text-purple-300 underline" onClick={()=>setRetry(n=>n+1)}>Atualizar fontes</button>}
-   {streams.map((s,i)=>{const k=streamKind(s);return <button key={i} disabled={k==="unsupported"&&!externalStreamUrl(s)} className="block w-full rounded-lg border border-purple-500/30 bg-white/5 p-3 text-left disabled:opacity-50" onClick={()=>setSelected(s)}><span className="flex items-center gap-1 font-semibold"><Puzzle className="h-4 w-4"/> {s.addon}</span><span className="block whitespace-pre-line break-words text-sm">{typeof s.name==="string"?s.name:""} {typeof s.title==="string"?s.title:typeof s.description==="string"?s.description:""}</span><span className="text-xs text-purple-300">{streamLabel(s)}</span></button>;})}
+   {streams.map((s,i)=>{const k=streamKind(s);return <button key={i} disabled={!canSelectStream(s)} className="block w-full rounded-lg border border-purple-500/30 bg-white/5 p-3 text-left disabled:opacity-50" onClick={()=>setSelected(s)}><span className="flex items-center gap-1 font-semibold"><Puzzle className="h-4 w-4"/> {s.addon}</span><span className="block whitespace-pre-line break-words text-sm">{typeof s.name==="string"?s.name:""} {typeof s.title==="string"?s.title:typeof s.description==="string"?s.description:""}</span><span className="text-xs text-purple-300">{streamLabel(s)}</span></button>;})}
   </div>}
  </div>;
 }

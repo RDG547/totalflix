@@ -16,7 +16,7 @@ export async function POST(request:Request){
   if(!allowed&&typeof body.grant==="string"){try{const grant=verifyGateToken(body.grant,"access");const subject=await getGateSubject(request);allowed=grant.subject===subject.subject&&(grant.scope==="site"||grant.key===contentKey);}catch{}}
   if(!allowed)return Response.json({error:"Libere o acesso ao conteúdo primeiro."},{status:403});
   const url=mediaUrl(String(body.url||""));
-  const kind=["ts","hls","file"].includes(body.kind)?body.kind:"file";
+  const kind=["ts","hls","file","auto"].includes(body.kind)?body.kind:"file";
   const headers=safeHeaders(body.headers);
   const token=issueMediaTicket({url:url.toString(),kind,headers,exp:Date.now()+30*60*1000});
   return Response.json({url:"/api/addons/media?ticket="+encodeURIComponent(token)},{headers:{"Cache-Control":"private, no-store"}});

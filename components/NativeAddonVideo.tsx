@@ -15,11 +15,13 @@ export default function NativeAddonVideo({url,kind,subtitles,onEnded,live=false,
   const timer=window.setTimeout(()=>{if(video.readyState<2)fail();},25000);
   const ready=()=>{window.clearTimeout(timer);setError("");};
   video.addEventListener("canplay",ready);
+  let lastTime=video.currentTime,stalls=0;const watchdog=window.setInterval(()=>{if(!active||video.paused||video.ended||video.seeking)return;if(Math.abs(video.currentTime-lastTime)<0.05){if(++stalls>=4)fail("A transmissão parou de receber dados.");}else stalls=0;lastTime=video.currentTime;},5000);
   if(kind==="hls"&&Hls.isSupported()){
     const hls=new Hls({enableWorker:true,backBufferLength:60});hlsRef.current=hls;
     hls.on(Hls.Events.MANIFEST_PARSED,()=>{if(!active)return;setQualities(hls.levels.map((l,id)=>({id,name:l.height?l.height+"p":"Qualidade "+(id+1)})));start();});
     hls.on(Hls.Events.AUDIO_TRACKS_UPDATED,()=>{if(active)setAudio(hls.audioTracks.map((t,id)=>({id,name:t.name||t.lang||"Áudio "+(id+1)})));});
-    hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)fail();});
+    let networkRetries=0,mediaRetries=0;
+    hls.on(Hls.Events.ERROR,(_,data)=>{if(!data.fatal)return;if(data.type===Hls.ErrorTypes.NETWORK_ERROR&&networkRetries++<2){hls.startLoad();return;}if(data.type===Hls.ErrorTypes.MEDIA_ERROR&&mediaRetries++<1){hls.recoverMediaError();return;}fail();});
     hls.attachMedia(video);hls.loadSource(url);destroy=()=>{hls.destroy();hlsRef.current=null;};
   }else if(kind==="ts"){
     void import("mpegts.js").then(({default:mpegts})=>{if(!active)return;if(!mpegts.isSupported()){fail("Este navegador não oferece Media Source Extensions para MPEG-TS.");return;}
@@ -27,7 +29,7 @@ export default function NativeAddonVideo({url,kind,subtitles,onEnded,live=false,
       destroy=()=>player.destroy();player.on(mpegts.Events.ERROR,(type:string,detail:string)=>fail(/CODEC|FORMAT/.test(detail)?"Codec ou formato MPEG-TS incompatível com este navegador.":type==="NetworkError"?"Falha de conexão com a fonte MPEG-TS.":"Falha no processamento MPEG-TS."));player.attachMediaElement(video);player.load();start();
     }).catch(()=>fail());
   }else{video.src=url;video.load();start();}
-  return()=>{active=false;window.clearTimeout(timer);video.removeEventListener("error",videoError);video.removeEventListener("canplay",ready);destroy();video.pause();video.removeAttribute("src");video.load();};
+  return()=>{active=false;window.clearTimeout(timer);window.clearInterval(watchdog);video.removeEventListener("error",videoError);video.removeEventListener("canplay",ready);destroy();video.pause();video.removeAttribute("src");video.load();};
  },[url,kind,retry,live]);
  useEffect(()=>{
    const controller=new AbortController();const urls:string[]=[];setTracks([]);

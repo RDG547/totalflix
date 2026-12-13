@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {useAddons} from "@/hooks/useAddons";
-import {endpoint,queryStreams,readJson,streamKind,streamLabel,externalStreamUrl,supports,type Stream,type Subtitle} from "@/lib/addons";
+import {endpoint,queryStreams,readJson,streamKind,streamLabel,canSelectStream,supports,type Stream,type Subtitle} from "@/lib/addons";
 import {getImdbIdFromTmdb} from "@/lib/stremio";
 import AddonPlayback from "@/components/AddonPlayback";
 import Link from "next/link";
@@ -30,7 +30,7 @@ export default function AddonPlayer({tmdbId,type,season=1,episode=1,onNext,conte
    {(pending||loading)&&<p>Consultando fontes...</p>}
    {(message||error)&&<p className="mb-3 text-gray-300">{message||error}</p>}{!loading&&!addons.length&&<Link href="/addons" className="mb-3 block text-purple-300 underline">Instalar addons</Link>}
    {!pending&&<button className="mb-3 flex items-center gap-2 text-purple-300 hover:text-white" onClick={()=>setAttempt(n=>n+1)}><RefreshCw className="h-4 w-4"/> Atualizar fontes</button>}
-   <div className="space-y-2">{streams.map((s,i)=>{const kind=streamKind(s);return <button key={i} disabled={kind==="unsupported"&&!externalStreamUrl(s)} onClick={()=>setSelected(s)} className="block w-full rounded-lg border border-purple-500/30 bg-white/5 p-3 text-left disabled:opacity-50"><span className="block font-semibold">{typeof s.name==="string"?s.name:s.addon} · {s.addon}</span><span className="block whitespace-pre-line break-words text-sm text-gray-300">{typeof s.title==="string"?s.title:typeof s.description==="string"?s.description:"Fonte de vídeo"}</span><span className="text-xs text-purple-300">{streamLabel(s)}</span></button>;})}</div>
+   <div className="space-y-2">{streams.map((s,i)=>{const kind=streamKind(s);return <button key={i} disabled={!canSelectStream(s)} onClick={()=>setSelected(s)} className="block w-full rounded-lg border border-purple-500/30 bg-white/5 p-3 text-left disabled:opacity-50"><span className="block font-semibold">{typeof s.name==="string"?s.name:s.addon} · {s.addon}</span><span className="block whitespace-pre-line break-words text-sm text-gray-300">{typeof s.title==="string"?s.title:typeof s.description==="string"?s.description:"Fonte de vídeo"}</span><span className="text-xs text-purple-300">{streamLabel(s)}</span></button>;})}</div>
   </div>}
  </div>;
 }
