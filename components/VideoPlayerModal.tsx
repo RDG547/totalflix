@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Loader2, Maximize2, MonitorPlay, X } from "lucide-react";
+import { ChevronDown, Loader2, Maximize2, MonitorPlay, X, Puzzle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   getImageUrl,
@@ -517,7 +517,7 @@ export function VideoPlayerModal({
                       : "border border-purple-500/30 bg-black/60 text-gray-300 hover:bg-purple-500/20"
                   }`}
                 >
-                  <span className="mr-1">{player.icon}</span>
+                  {player.id === "addons" ? <Puzzle className="mr-1 inline h-4 w-4" aria-hidden="true"/> : <span className="mr-1">{player.icon}</span>}
                   {player.name}
                 </button>
               ))}

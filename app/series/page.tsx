@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { tmdb } from "@/lib/tmdb";
+import AddonCatalogs from "@/components/AddonCatalogs";
 import { MovieCard } from "@/components/MovieCard";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
@@ -70,6 +71,7 @@ export default function SeriesPage() {
           <p className="text-gray-400">Explore nossa coleção completa de séries</p>
         </div>
 
+        <AddonCatalogs category="series"/>
         <section>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {series.map((show: Movie) => (

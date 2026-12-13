@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { tmdb, getPlayerUrl, getImageUrl, type MovieDetails } from "@/lib/tmdb";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, AlertCircle } from "lucide-react";
+import { ArrowLeft, AlertCircle, Puzzle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LinkGate } from "@/components/LinkGate";
 import { buildMovieGateKey, buildSeriesGateKey } from "@/lib/linkGate";
@@ -125,7 +125,7 @@ export default function WatchPage() {
                 : "border-purple-500/50 hover:bg-purple-500/10"
                 }`}
             >
-              {player.name}
+              {player.id === "addons" && <Puzzle className="mr-1 h-4 w-4" aria-hidden="true"/>}{player.name}
             </Button>
           ))}
         </div>

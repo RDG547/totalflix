@@ -10,14 +10,16 @@ function isScopePath(pathname: string, scope: MaintenanceScope): boolean {
   if (scope === "movies") {
     return pathname === "/movies"
       || pathname.startsWith("/details/movie/")
-      || pathname.startsWith("/watch/movie/");
+      || pathname.startsWith("/watch/movie/")
+      || pathname === "/addons/watch/movie";
   }
   if (scope === "series") {
     return pathname === "/series"
       || pathname.startsWith("/details/tv/")
-      || pathname.startsWith("/watch/tv/");
+      || pathname.startsWith("/watch/tv/")
+      || pathname === "/addons/watch/series";
   }
-  return pathname === "/tv";
+  return pathname === "/tv" || pathname === "/addons/watch/tv";
 }
 
 export function MaintenanceCategoryGate({

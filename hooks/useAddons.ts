@@ -4,38 +4,39 @@ import {useAuth} from "@/contexts/AuthContext";
 import {parseInstalled,type InstalledAddon} from "@/lib/addons";
 const key="totalflix.guest.addons.v1";
 export function useAddons(){
-  const {user,loading:authLoading,isAdmin}=useAuth();
-  const [personal,setPersonal]=useState<InstalledAddon[]>([]);
-  const [global,setGlobal]=useState<InstalledAddon[]>([]);
+  const {user,loading:authLoading}=useAuth();
+  const owner=user?.uid||"guest";
+  const [state,setState]=useState<{owner:string;personal:InstalledAddon[]}>({owner:"",personal:[]});
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const revision=useRef(0);
   const reload=useCallback(async()=>{
     const current=++revision.current;
     if(authLoading)return;
-    setLoading(true);setError("");setPersonal([]);setGlobal([]);
+    setLoading(true);setError("");
     try{
-      if(!user){try{setPersonal(parseInstalled(JSON.parse(localStorage.getItem(key)||"[]")));}catch{}}
-      const headers:Record<string,string>={};
-      if(user)headers.Authorization="Bearer "+await user.getIdToken();
-      const res=await fetch("/api/addons",{headers,cache:"no-store"});
-      if(!res.ok)throw new Error("Não foi possível sincronizar os addons.");
-      const data=await res.json();
-      if(current!==revision.current)return;
-      setGlobal(parseInstalled(data.global));if(user)setPersonal(parseInstalled(data.personal));
+      let personal:InstalledAddon[];
+      if(!user){personal=parseInstalled(JSON.parse(localStorage.getItem(key)||"[]"));}
+      else{
+        const res=await fetch("/api/addons",{headers:{Authorization:"Bearer "+await user.getIdToken()},cache:"no-store"});
+        if(!res.ok)throw new Error("Não foi possível sincronizar os addons.");
+        personal=parseInstalled((await res.json()).personal);
+      }
+      if(current===revision.current)setState({owner,personal});
     }catch(e){if(current===revision.current)setError(e instanceof Error?e.message:"Erro ao carregar addons.");}
     finally{if(current===revision.current)setLoading(false);}
-  },[user,authLoading]);
-  useEffect(()=>{void reload();const refresh=()=>void reload();window.addEventListener("totalflix-addons-changed",refresh);return()=>{revision.current++;window.removeEventListener("totalflix-addons-changed",refresh);};},[reload]);
-  const save=async(next:InstalledAddon[],scope:"personal"|"global"="personal")=>{
+  },[user,authLoading,owner]);
+  useEffect(()=>{void reload();const refresh=()=>void reload();const storage=(e:StorageEvent)=>{if(e.key===key&&!user)refresh();};window.addEventListener("totalflix-addons-changed",refresh);window.addEventListener("storage",storage);return()=>{revision.current++;window.removeEventListener("totalflix-addons-changed",refresh);window.removeEventListener("storage",storage);};},[reload,user]);
+  const save=async(next:InstalledAddon[])=>{
     const clean=parseInstalled(next);
-    if(!user&&scope==="personal"){localStorage.setItem(key,JSON.stringify(clean));setPersonal(clean);window.dispatchEvent(new Event("totalflix-addons-changed"));return;}
-    if(!user)throw new Error("Entre na sua conta.");
-    const res=await fetch("/api/addons?scope="+scope,{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify(clean)});
-    if(!res.ok)throw new Error("Não foi possível salvar os addons.");
-    if(scope==="global")setGlobal(clean);else setPersonal(clean);
+    if(!user)localStorage.setItem(key,JSON.stringify(clean));
+    else{
+      const res=await fetch("/api/addons",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify(clean)});
+      if(!res.ok)throw new Error("Não foi possível salvar os addons.");
+    }
+    setState({owner,personal:clean});
     window.dispatchEvent(new Event("totalflix-addons-changed"));
   };
-  const addons=[...personal,...global.filter(a=>!personal.some(p=>p.url===a.url))].filter(a=>a.enabled);
-  return {personal,global,addons,loading,error,save,reload,isAdmin};
+  const personal=state.owner===owner&&!authLoading?state.personal:[];
+  return {personal,addons:personal.filter(a=>a.enabled),loading:loading||authLoading,error,save,reload};
 }

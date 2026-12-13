@@ -3,7 +3,11 @@ export type Manifest = { id: string; name: string; version: string; description?
 export type InstalledAddon = { url: string; manifest: Manifest; enabled: boolean };
 export type Stream = { name?: string; title?: string; description?: string; url?: string; infoHash?: string; externalUrl?: string; behaviorHints?: { notWebReady?: boolean; proxyHeaders?: unknown; videoSize?: number }; addon: string };
 export type Subtitle = { id?: string; lang?: string; url: string };
-export type CatalogItem = { id: string; name: string; type?: string; poster?: string };
+export type CatalogItem = { id: string; name: string; type?: string; poster?: string; description?: string };
+export type AddonVideoItem={id:string;title?:string;season?:number;episode?:number;released?:string};
+export const liveTypes = ["tv","channel","live","live_tv","livetv","live-tv","iptv"];
+export function catalogCategory(type:string):"movie"|"series"|"tv"|null {return type==="movie"?"movie":type==="series"?"series":liveTypes.includes(type)?"tv":null;}
+export async function addonKey(url:string):Promise<string>{const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(url));return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");}
 export function publicHttps(value: string): URL {
   const url = new URL(value.replace(/^stremio:\/\//i, "https://"));
   const host = url.hostname.toLowerCase();

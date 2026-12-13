@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
+import AddonCatalogs from "@/components/AddonCatalogs";
 import { TV_CATEGORIES, type TVChannel } from "@/lib/tv-channels";
 import { getTVProviderChannels, type TVProviderMeta } from "@/lib/tv-providers";
 import { Card } from "@/components/ui/card";
@@ -300,6 +301,7 @@ export default function TVPage() {
           </div>
         </div>
 
+        <AddonCatalogs category="tv" search={searchQuery} letter={selectedLetter} tvCategory={selectedCategory} classifyTV={getCategoryFromChannelName}/>
         {/* Contador de resultados */}
         <div className="mb-4 text-gray-400 text-sm">
           {filteredChannels.length} {filteredChannels.length === 1 ? 'canal encontrado' : 'canais encontrados'}

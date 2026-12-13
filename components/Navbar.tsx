@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
-import { Search, Menu, X, Film, ChevronDown, Radio, User, LogOut, LogIn, UserPlus, Home, Clapperboard, Tv, Download, Heart, LayoutDashboard, Crown } from "lucide-react";
+import { Search, Menu, X, Film, ChevronDown, Radio, User, LogOut, LogIn, UserPlus, Home, Clapperboard, Tv, Download, Heart, LayoutDashboard, Crown, Puzzle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
@@ -376,7 +376,7 @@ export function Navbar() {
               <Radio className="w-4 h-4" />
               TV ao Vivo
             </Link>
-            <Link href="/addons" className="text-gray-300 hover:text-purple-400 transition-colors">Addons</Link>
+            <Link href="/addons" className="flex items-center gap-1.5 text-gray-300 hover:text-purple-400 transition-colors"><Puzzle className="h-4 w-4" aria-hidden="true"/> Addons</Link>
           </div>
 
           {/* Search */}
@@ -711,7 +711,7 @@ export function Navbar() {
                 <Radio className="w-4 h-4" />
                 TV ao Vivo
               </Link>
-              <Link href="/addons" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-2 text-gray-300 hover:text-purple-400 py-2">Addons</Link>
+              <Link href="/addons" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-2 text-gray-300 hover:text-purple-400 py-2"><Puzzle className="h-4 w-4" aria-hidden="true"/> Addons</Link>
 
               {canInstallApp && (
                 <button

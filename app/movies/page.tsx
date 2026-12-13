@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { tmdb, type Movie } from "@/lib/tmdb";
+import AddonCatalogs from "@/components/AddonCatalogs";
 import { MovieCard } from "@/components/MovieCard";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
@@ -88,6 +89,7 @@ export default function MoviesPage() {
           <p className="text-gray-400">Explore nossa coleção completa de filmes</p>
         </div>
 
+        <AddonCatalogs category="movie"/>
         <section>
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {movies.map((movie: MovieWithDetails) => (
