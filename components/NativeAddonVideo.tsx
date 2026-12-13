@@ -31,7 +31,7 @@ export default function NativeAddonVideo({url,kind,subtitles,onEnded,live=false}
    void Promise.allSettled((subtitles||[]).slice(0,15).map(async s=>{
      const url=publicHttps(s.url).toString();const response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:controller.signal});if(!response.ok||!response.body)throw Error();
      const reader=response.body.getReader();const decoder=new TextDecoder();let data="",length=0;try{while(true){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>2_000_000)throw Error();data+=decoder.decode(value,{stream:true});}data+=decoder.decode();}finally{await reader.cancel().catch(()=>{});}
-     if(!data.trimStart().startsWith("WEBVTT"))data="WEBVTT\n\n"+data.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,"$1.$2");if(controller.signal.aborted)throw Error();const blob=URL.createObjectURL(new Blob([data],{type:"text/vtt"}));urls.push(blob);return {url:blob,lang:s.lang||"und"};
+     if(!data.trimStart().startsWith("WEBVTT"))data="WEBVTT\n\n"+data.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,"$1.$2");if(controller.signal.aborted)throw Error();const blob=URL.createObjectURL(new Blob([data],{type:"text/vtt"}));urls.push(blob);return {url:blob,lang:typeof s.lang==="string"?s.lang:"und"};
    })).then(r=>{if(!controller.signal.aborted)setTracks(r.flatMap(x=>x.status==="fulfilled"?[x.value]:[]));});
    return()=>{controller.abort();urls.forEach(URL.revokeObjectURL);};
  },[subtitles]);

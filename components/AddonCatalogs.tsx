@@ -16,7 +16,7 @@ export default function AddonCatalogs(){
     const jobs=installed.flatMap(a=>(a.manifest.catalogs||[]).filter(c=>["movie","series"].includes(c.type)&&!c.extra?.some(e=>e.isRequired)).slice(0,4).map(c=>({a,c}))).slice(0,12);
     void Promise.allSettled(jobs.map(async({a,c})=>{
       const result=await readJson<{metas?:CatalogItem[]}>(endpoint(a,"catalog",c.type,c.id),controller.signal);
-      return {key:a.url+"|"+c.type+"|"+c.id,title:(c.name||c.id)+" · "+a.manifest.name,items:(Array.isArray(result.metas)?result.metas:[]).filter(x=>x&&typeof x.id==="string"&&typeof x.name==="string").slice(0,24).map(x=>({...x,type:x.type||c.type}))};
+      return {key:a.url+"|"+c.type+"|"+c.id,title:(c.name||c.id)+" · "+a.manifest.name,items:(Array.isArray(result.metas)?result.metas:[]).filter(x=>x&&typeof x.id==="string"&&typeof x.name==="string").slice(0,24).map(x=>({...x,type:typeof x.type==="string"?x.type:c.type}))};
     })).then(r=>{if(!controller.signal.aborted)setSections(r.flatMap(x=>x.status==="fulfilled"&&x.value.items.length?[x.value]:[]));});
     return ()=>controller.abort();
   },[signature,loading]);

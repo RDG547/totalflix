@@ -41,6 +41,8 @@ export function TVPlayerModal({ isOpen, onClose, channel }: TVPlayerModalProps) 
   const containerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoElement,setVideoElement] = useState<HTMLVideoElement|null>(null);
+  const attachVideo = useCallback((node:HTMLVideoElement|null)=>{videoRef.current=node;setVideoElement(node);},[]);
   const hlsRef = useRef<Hls | null>(null);
   const onCloseRef = useRef(onClose);
   const { openPlayer, closePlayer } = usePlayer();
@@ -202,7 +204,7 @@ export function TVPlayerModal({ isOpen, onClose, channel }: TVPlayerModalProps) 
       return () => window.clearTimeout(timeout);
     }
 
-    const video = videoRef.current;
+    const video = videoElement;
     if (!video) return;
 
     let networkRecoveryCount = 0;
@@ -301,7 +303,7 @@ export function TVPlayerModal({ isOpen, onClose, channel }: TVPlayerModalProps) 
       video.removeEventListener("error", handleVideoError);
       clearPlayer();
     };
-  }, [clearPlayer, currentStreamUrl, isOpen, retryCount, useIframe]);
+  }, [clearPlayer, currentStreamUrl, isOpen, retryCount, useIframe, videoElement]);
 
   const handleFullscreen = () => {
     const playerContainer = containerRef.current;
@@ -443,7 +445,7 @@ export function TVPlayerModal({ isOpen, onClose, channel }: TVPlayerModalProps) 
               ) : (
                 <video
                   key={`${currentStreamUrl}-${retryCount}`}
-                  ref={videoRef}
+                  ref={attachVideo}
                   className="h-full min-h-[280px] w-full bg-black object-contain sm:min-h-0"
                   autoPlay
                   playsInline

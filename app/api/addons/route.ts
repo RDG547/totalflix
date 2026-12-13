@@ -18,7 +18,7 @@ export async function PUT(request:Request){
     const global=new URL(request.url).searchParams.get("scope")==="global";
     const user=global?await authenticateAdminRequest(request):await authenticateUserRequest(request);
     requireFirebaseAdmin();
-    const raw=await request.text(); if(raw.length>1_300_000)return Response.json({error:"Dados muito grandes."},{status:413});
+    const raw=await request.text(); if(raw.length>500_000)return Response.json({error:"Dados muito grandes."},{status:413});
     let addons;try{addons=parseInstalled(JSON.parse(raw));}catch{return Response.json({error:"Lista de addons inválida."},{status:400});}
     const db=getFirebaseAdminDb();
     const ref=global?db.doc("settings/addons"):db.collection("userAddonSettings").doc(user.uid);
