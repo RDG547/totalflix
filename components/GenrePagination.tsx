@@ -67,6 +67,8 @@ export function GenrePagination({
       const response = await fetch(
         `/api/genre?type=movie&genreId=${genreId}&page=${moviePage + 1}`
       );
+      if (!response.ok) throw new Error("Não foi possível carregar a categoria.");
+      if (!response.ok) throw new Error("Não foi possível carregar a categoria.");
       const data = await response.json();
       setMovies([...movies, ...data.results]);
       setMoviePage(moviePage + 1);
@@ -85,6 +87,7 @@ export function GenrePagination({
       const response = await fetch(
         `/api/genre?type=tv&genreId=${genreId}&page=${seriesPage + 1}`
       );
+      if (!response.ok) throw new Error("Não foi possível carregar a categoria.");
       const data = await response.json();
       setSeries([...series, ...data.results]);
       setSeriesPage(seriesPage + 1);
@@ -102,7 +105,8 @@ export function GenrePagination({
         const response = await fetch(
           `/api/genre?type=movie&genreId=${genreId}&page=${newPage}`
         );
-        const data = await response.json();
+        if (!response.ok) throw new Error("Não foi possível carregar a categoria.");
+      const data = await response.json();
         setMovies(data.results);
         setMoviePage(newPage);
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -117,7 +121,8 @@ export function GenrePagination({
         const response = await fetch(
           `/api/genre?type=tv&genreId=${genreId}&page=${newPage}`
         );
-        const data = await response.json();
+        if (!response.ok) throw new Error("Não foi possível carregar a categoria.");
+      const data = await response.json();
         setSeries(data.results);
         setSeriesPage(newPage);
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -151,7 +156,7 @@ export function GenrePagination({
             </>
           ) : (
             // Paginação com botões para filtros específicos
-            moviePage < totalMoviePages && (
+            totalMoviePages > 1 && (
               <div className="flex justify-center items-center gap-4">
                 <Button
                   onClick={() => goToPage('movie', moviePage - 1)}
@@ -210,7 +215,7 @@ export function GenrePagination({
             </>
           ) : (
             // Paginação com botões para filtros específicos
-            seriesPage < totalSeriesPages && (
+            totalSeriesPages > 1 && (
               <div className="flex justify-center items-center gap-4">
                 <Button
                   onClick={() => goToPage('tv', seriesPage - 1)}

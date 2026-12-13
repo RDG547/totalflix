@@ -3,6 +3,7 @@ import { MovieCard } from "@/components/MovieCard";
 import { Film, Tv, TrendingUp, Calendar } from "lucide-react";
 import { GenrePagination } from "@/components/GenrePagination";
 import { GenreAchievementTracker } from "@/components/GenreAchievementTracker";
+import LiveGenreCounts from "@/components/LiveGenreCounts";
 
 interface PageProps {
   params: Promise<{
@@ -108,24 +109,7 @@ export default async function GenrePage({ params, searchParams }: PageProps) {
               <h1 className="text-4xl md:text-5xl font-bold text-gradient">{genreName}</h1>
             </div>
             <p className="text-lg text-gray-300 max-w-2xl">{genreDescription}</p>
-            <div className="flex items-center gap-6 text-sm text-gray-400">
-              {type !== "tv" && movieData.total_results > 0 && (
-                <div className="flex items-center gap-2">
-                  <Film className="w-4 h-4 text-purple-400" />
-                  <span>{movieData.total_results.toLocaleString('pt-BR')} filmes</span>
-                </div>
-              )}
-              {type !== "movie" && seriesData.total_results > 0 && (
-                <div className="flex items-center gap-2">
-                  <Tv className="w-4 h-4 text-purple-400" />
-                  <span>{seriesData.total_results.toLocaleString('pt-BR')} séries</span>
-                </div>
-              )}
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-purple-400" />
-                <span>Atualizado diariamente</span>
-              </div>
-            </div>
+            <LiveGenreCounts genreId={genreId} type={type} movieTotal={movieData.total_results} seriesTotal={seriesData.total_results}/>
           </div>
         </div>
 

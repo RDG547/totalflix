@@ -62,20 +62,16 @@ function enhanceMagnetLink(magnetLink: string): string {
 /**
  * Get IMDB ID from TMDB ID
  */
-export async function getImdbIdFromTmdb(tmdbId: number, mediaType: 'movie' | 'tv'): Promise<string | null> {
-    try {
-        const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-        const response = await axios.get(
-            `https://api.themoviedb.org/3/${mediaType}/${tmdbId}/external_ids`,
-            {
-                params: { api_key: TMDB_API_KEY }
-            }
-        );
-        return response.data.imdb_id || null;
-    } catch (error) {
-        console.error('Error fetching IMDB ID:', error);
-        return null;
-    }
+const imdbCache=new Map<string,string>();
+export async function getImdbIdFromTmdb(tmdbId:number,mediaType:'movie'|'tv'):Promise<string|null>{
+ const key=mediaType+":"+tmdbId;const cached=imdbCache.get(key);if(cached)return cached;
+ for(let i=0;i<3;i++){
+  try{
+   const response=await axios.get("https://api.themoviedb.org/3/"+mediaType+"/"+tmdbId+"/external_ids",{params:{api_key:process.env.NEXT_PUBLIC_TMDB_API_KEY},timeout:8000});
+   const id=response.data.imdb_id;if(typeof id==="string"&&/^tt\d+$/.test(id)){if(imdbCache.size>500)imdbCache.clear();imdbCache.set(key,id);return id;}return null;
+  }catch(e){if(axios.isAxiosError(e)&&e.response?.status&&e.response.status<500&&e.response.status!==429)return null;if(i<2)await new Promise(r=>setTimeout(r,350*2**i));}
+ }
+ return null;
 }
 
 /**

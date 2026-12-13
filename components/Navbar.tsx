@@ -21,6 +21,8 @@ import {
 } from "@/lib/userProfile";
 import { initializeAchievements, updateAchievementProgress } from "@/lib/achievements";
 import { getGenreIcon } from "@/lib/genre-icons";
+import {useGenreCounts} from "@/hooks/useGenreCounts";
+import {formatGenreCount,genreCountTitle} from "@/lib/genre-count-types";
 import toast from "react-hot-toast";
 
 interface Genre {
@@ -44,7 +46,7 @@ export function Navbar() {
   const [showMovieDropdown, setShowMovieDropdown] = useState(false);
   const [showTvDropdown, setShowTvDropdown] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
-  const [genreCounts, setGenreCounts] = useState<Record<number, number>>({});
+  const genreCounts=useGenreCounts([...(showMovieDropdown?movieGenres.map(g=>({type:"movie" as const,id:g.id})):[]),...(showTvDropdown?tvGenres.map(g=>({type:"tv" as const,id:g.id})):[])],showMovieDropdown||showTvDropdown);
   const [canInstallApp, setCanInstallApp] = useState(false);
   const [favoriteKeys, setFavoriteKeys] = useState<Set<string>>(new Set());
   const [favoriteLoadingKey, setFavoriteLoadingKey] = useState<string | null>(null);
@@ -114,23 +116,6 @@ export function Navbar() {
         setMovieGenres(movieGenresData);
         setTvGenres(tvGenresData);
 
-        // Buscar contagens para cada gênero
-        const counts: Record<number, number> = {};
-        const allGenres = [...movieGenresData, ...tvGenresData];
-
-        for (const genre of allGenres) {
-          try {
-            // Determinar o tipo baseado no ID do gênero
-            const type = movieGenresData.some((g: Genre) => g.id === genre.id) ? 'movie' : 'tv';
-            const count = await tmdb.getGenreCount(type, genre.id);
-            counts[genre.id] = count;
-          } catch (error) {
-            console.error(`Error fetching count for genre ${genre.id}:`, error);
-            counts[genre.id] = 999;
-          }
-        }
-
-        setGenreCounts(counts);
       } catch (error) {
         console.error("Error fetching genres:", error);
       }
@@ -312,7 +297,7 @@ export function Navbar() {
                     >
                       <span className="flex items-center gap-2"><GenreIcon genreId={genre.id} />{genre.name}</span>
                       <span className="text-xs text-gray-500 ml-4">
-                        {genreCounts[genre.id] ? genreCounts[genre.id].toLocaleString('pt-BR') : '...'}
+                        {formatGenreCount(genreCounts["movie:"+genre.id])}
                       </span>
                     </Link>
                   ))}
@@ -350,7 +335,7 @@ export function Navbar() {
                   >
                     <span className="flex items-center gap-2"><GenreIcon genreId={10759} />Ação &amp; Aventura</span>
                     <span className="text-xs text-gray-500 ml-4">
-                      {genreCounts[10759] ? genreCounts[10759].toLocaleString('pt-BR') : '...'}
+                      {formatGenreCount(genreCounts["tv:10759"])}
                     </span>
                   </Link>
                   {tvGenres
@@ -364,7 +349,7 @@ export function Navbar() {
                       >
                         <span className="flex items-center gap-2"><GenreIcon genreId={genre.id} />{genre.name}</span>
                         <span className="text-xs text-gray-500 ml-4">
-                          {genreCounts[genre.id] ? genreCounts[genre.id].toLocaleString('pt-BR') : '...'}
+                          {formatGenreCount(genreCounts["tv:"+genre.id])}
                         </span>
                       </Link>
                     ))}
@@ -648,7 +633,7 @@ export function Navbar() {
                       >
                         <span className="flex items-center gap-2"><GenreIcon genreId={genre.id} />{genre.name}</span>
                         <span className="text-xs text-gray-500">
-                          {genreCounts[genre.id] ? genreCounts[genre.id].toLocaleString('pt-BR') : '...'}
+                          {formatGenreCount(genreCounts["movie:"+genre.id])}
                         </span>
                       </Link>
                     ))}
@@ -681,7 +666,7 @@ export function Navbar() {
                     >
                       <span className="flex items-center gap-2"><GenreIcon genreId={10759} />Ação &amp; Aventura</span>
                       <span className="text-xs text-gray-500">
-                        {genreCounts[10759] ? genreCounts[10759].toLocaleString('pt-BR') : '...'}
+                        {formatGenreCount(genreCounts["tv:10759"])}
                       </span>
                     </Link>
                     {tvGenres
@@ -695,7 +680,7 @@ export function Navbar() {
                         >
                           <span className="flex items-center gap-2"><GenreIcon genreId={genre.id} />{genre.name}</span>
                           <span className="text-xs text-gray-500">
-                            {genreCounts[genre.id] ? genreCounts[genre.id].toLocaleString('pt-BR') : '...'}
+                            {formatGenreCount(genreCounts["tv:"+genre.id])}
                           </span>
                         </Link>
                       ))}

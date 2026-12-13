@@ -7,7 +7,7 @@ export async function GET(request: NextRequest) {
   const genreId = parseInt(searchParams.get('genreId') || '0');
   const page = parseInt(searchParams.get('page') || '1');
 
-  if (!type || !genreId) {
+  if ((type !== "movie" && type !== "tv") || !Number.isInteger(genreId) || genreId<=0 || !Number.isInteger(page) || page<1 || page>500) {
     return NextResponse.json(
       { error: 'Missing required parameters' },
       { status: 400 }

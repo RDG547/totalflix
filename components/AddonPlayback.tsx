@@ -10,6 +10,7 @@ import {useAuth} from "@/contexts/AuthContext";
 import {getStoredGateGrant} from "@/lib/linkGate";
 import {streamKind,streamNeedsProxy,externalStreamUrl,torrentMagnet,type Stream,type Subtitle} from "@/lib/addons";
 import {sniffMedia,type MediaKind} from "@/lib/browser-media";
+import {fetchJsonRetry,requestMessage,RequestError} from "@/lib/retry-fetch";
 type Kind=MediaKind;
 const formats=[{value:"auto",label:"Automático",icon:Settings2},{value:"hls",label:"HLS",icon:Radio},{value:"ts",label:"MPEG-TS",icon:MonitorPlay},{value:"file",label:"Vídeo direto",icon:FileVideo}];
 export default function AddonPlayback({stream,contentKey,live=false,subtitles,onNext,onBack}:{stream:Stream;contentKey:string;live?:boolean;subtitles?:Subtitle[];onNext?:()=>void;onBack:()=>void}){
@@ -42,13 +43,15 @@ export default function AddonPlayback({stream,contentKey,live=false,subtitles,on
        const headers:Record<string,string>={"Content-Type":"application/json"};
        if(user)headers.Authorization="Bearer "+await user.getIdToken();
        const hints=resolved?undefined:stream.behaviorHints?.proxyHeaders as {request?:Record<string,string>}|undefined;
-       const res=await fetch("/api/addons/media-ticket",{method:"POST",headers,signal:controller.signal,body:JSON.stringify({url:source,kind:format==="auto"?(detected==="file"?"auto":detected):format,contentKey,grant:getStoredGateGrant(contentKey),headers:hints?.request||hints||{}})});
-       const result=await res.json();if(!res.ok||typeof result.url!=="string")throw Error(typeof result.error==="string"?result.error:"Falha ao preparar a fonte.");
+       const payload=JSON.stringify({url:source,kind:format==="auto"?(detected==="file"?"auto":detected):format,contentKey,grant:getStoredGateGrant(contentKey),headers:hints?.request||hints||{}});
+       const send=()=>fetchJsonRetry<{url:string}>("/api/addons/media-ticket",{method:"POST",headers,signal:controller.signal,body:payload},{message:"Não foi possível conectar ao servidor de reprodução."});
+       let result;try{result=await send();}catch(e){if(user&&e instanceof RequestError&&e.status===401){headers.Authorization="Bearer "+await user.getIdToken(true);result=await send();}else throw e;}
+       if(typeof result.url!=="string")throw Error("Falha ao preparar a fonte.");
        playback=new URL(result.url,window.location.origin).toString();
       }
       if(format==="auto"&&detected==="file"){const sniffed=await sniffMedia(playback,controller.signal);if(active)setDetectedFormat(sniffed);}
       if(active)setUrl(playback);
-   })().catch(e=>{if(active&&!controller.signal.aborted)setError(e instanceof Error?e.message:"Não foi possível preparar a fonte.");}).finally(()=>{if(active)setPending(false);});
+   })().catch(e=>{if(active&&!controller.signal.aborted)setError(requestMessage(e,"Não foi possível preparar a fonte. Verifique sua conexão."));}).finally(()=>{if(active)setPending(false);});
    return()=>{active=false;controller.abort();};
  },[source,format,proxy,contentKey,user,attempt,detected,resolved,stream.behaviorHints]);
  function retry(){recoveries.current=0;setAttempt(n=>n+1);setFailed(false);}

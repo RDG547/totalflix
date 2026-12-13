@@ -96,7 +96,7 @@ export const tmdb = {
     });
     return {
       results: response.data.results,
-      total_pages: response.data.total_pages,
+      total_pages: Math.min(500, Number(response.data.total_pages)||0),
       total_results: response.data.total_results,
       page: response.data.page,
     };

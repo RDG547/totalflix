@@ -1,3 +1,4 @@
+import {RequestError,requestMessage,wait} from "@/lib/retry-fetch";
 export type Resource = { name: string; types?: string[]; idPrefixes?: string[] };
 export type Manifest = { id: string; name: string; version: string; description?: string; logo?: string; background?: string; types: string[]; resources: (string | Resource)[]; idPrefixes?: string[]; catalogs?: { type: string; id: string; name?: string; extra?: {name:string;isRequired?:boolean}[] }[]; behaviorHints?: { configurationRequired?: boolean; configurable?: boolean } };
 export type InstalledAddon = { url: string; manifest: Manifest; enabled: boolean };
@@ -53,26 +54,34 @@ async function readJsonOnce<T>(url: string, signal?: AbortSignal, proxied=false)
   const cancel = () => controller.abort();
   signal?.addEventListener("abort", cancel, {once:true});
   if(signal?.aborted) cancel();
-  const timer = setTimeout(cancel, 12000);
+  const timer = setTimeout(cancel, proxied?24000:12000);
   try {
     const res = await fetch(proxied?"/api/addons/json":url,{signal:controller.signal,credentials:proxied?"same-origin":"omit",referrerPolicy:"no-referrer",redirect:proxied?"error":"follow",cache:"no-store",...(proxied?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})}:{})});
-    if(!res.ok || !res.body) throw new Error("O addon não respondeu.");
+    if(!res.ok || !res.body) throw new RequestError(res.status===429?"O addon está ocupado.":"O addon não respondeu.",res.status);
     const reader=res.body.getReader(); const decoder=new TextDecoder(); let size=0, body="";
     try { while(true){const {done,value}=await reader.read(); if(done) break; size+=value.byteLength; if(size>2_000_000) throw new Error("Resposta muito grande."); body+=decoder.decode(value,{stream:true});} body+=decoder.decode(); }
     finally { await reader.cancel().catch(()=>{}); reader.releaseLock(); }
     return JSON.parse(body) as T;
   } finally {clearTimeout(timer);signal?.removeEventListener("abort",cancel);}
 }
+const proxyPreference=new Map<string,number>();
 export async function readJson<T>(url:string,signal?:AbortSignal):Promise<T>{
-  publicHttps(url);
+  const origin=publicHttps(url).origin;
+  const browser=typeof window!=="undefined";
+  const prefer=browser&&(proxyPreference.get(origin)||0)>Date.now();
   let last:unknown;
-  for(let attempt=0;attempt<3;attempt++){
-    if(signal?.aborted)throw new DOMException("Aborted","AbortError");
-    try{return await readJsonOnce<T>(url,signal,attempt===2&&typeof window!=="undefined");}
-    catch(e){last=e;if(signal?.aborted)throw e;}
-    if(attempt<2)await new Promise<void>((resolve,reject)=>{const cancel=()=>{clearTimeout(timer);reject(new DOMException("Aborted","AbortError"));};const timer=setTimeout(()=>{signal?.removeEventListener("abort",cancel);resolve();},attempt===0?400:900);signal?.addEventListener("abort",cancel,{once:true});if(signal?.aborted)cancel();});
+  const modes=browser?(prefer?[true,false,true]:[false,true,false,true]):[false,false,false];
+  for(let attempt=0;attempt<modes.length;attempt++){
+    if(signal?.aborted)throw new DOMException("Cancelado","AbortError");
+    const proxied=modes[attempt];
+    try{
+      const data=await readJsonOnce<T>(url,signal,proxied);
+      if(browser){if(proxyPreference.size>=100)proxyPreference.clear();if(proxied)proxyPreference.set(origin,Date.now()+300000);else proxyPreference.delete(origin);}
+      return data;
+    }catch(e){last=e;if(signal?.aborted)throw e;}
+    if(attempt<modes.length-1)await wait(350*2**attempt,signal);
   }
-  throw last instanceof Error?last:new Error("O addon não respondeu.");
+  throw new Error(requestMessage(last,"Não foi possível conectar ao addon. Verifique sua conexão ou a disponibilidade do servidor."));
 }
 export async function loadManifest(input: string): Promise<InstalledAddon> {
   const url=manifestUrl(input); const manifest=parseManifest(await readJson(url));
