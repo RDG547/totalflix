@@ -184,6 +184,7 @@ function SelectMenu<T extends string | number>({
 }
 
 const PLAYER_OPTIONS: Array<{ id: VideoPlayer; name: string; icon: string }> = [
+  { id: "addons", name: "Addons", icon: "🧩" },
   { id: "megaembed", name: "Mega Embed", icon: "🎬" },
   { id: "embedmovies", name: "EmbedMovies", icon: "🔗" },
   { id: "warezcdn", name: "WarezCDN", icon: "🌐" },
@@ -192,7 +193,6 @@ const PLAYER_OPTIONS: Array<{ id: VideoPlayer; name: string; icon: string }> = [
   { id: "2embed", name: "2Embed", icon: "🎞️" },
   { id: "superembed", name: "SuperEmbed", icon: "⭐" },
   { id: "smashystream", name: "Smashy", icon: "💥" },
-  { id: "addons", name: "Addons", icon: "🧩" },
   { id: "webtorrent", name: "WebTorrent (P2P)", icon: "⚡" },
 ];
 
@@ -236,7 +236,7 @@ export function VideoPlayerModal({
   const [episodes, setEpisodes] = useState<TVSeasonEpisode[]>(buildFallbackEpisodes());
   const [isSeriesMetadataLoading, setIsSeriesMetadataLoading] = useState(false);
   const [isEpisodeLoading, setIsEpisodeLoading] = useState(false);
-  const [selectedPlayer, setSelectedPlayer] = useState<VideoPlayer>("megaembed");
+  const [selectedPlayer, setSelectedPlayer] = useState<VideoPlayer>("addons");
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isVidSrcMenuOpen, setIsVidSrcMenuOpen] = useState(false);
   const [isSeasonMenuOpen, setIsSeasonMenuOpen] = useState(false);
@@ -618,7 +618,7 @@ export function VideoPlayerModal({
               title={title}
             />
             {selectedPlayer === "addons" ? (
-              <AddonPlayer key={gateKey} tmdbId={tmdbId} type={type} season={selectedSeason} episode={selectedEpisode} onNext={type === "tv" && episodes.some(e => e.episode_number === selectedEpisode + 1) ? () => setSelectedEpisode(selectedEpisode + 1) : undefined}/>
+              <AddonPlayer key={gateKey} contentKey={gateKey} tmdbId={tmdbId} type={type} season={selectedSeason} episode={selectedEpisode} onNext={type === "tv" && episodes.some(e => e.episode_number === selectedEpisode + 1) ? () => setSelectedEpisode(selectedEpisode + 1) : undefined}/>
             ) : selectedPlayer === "webtorrent" ? (
               <TorrentPlayer
                 poster={posterPath ? getImageUrl(posterPath) : undefined}

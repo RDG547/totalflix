@@ -2,12 +2,15 @@
 import {useEffect,useRef,useState} from "react";
 import Hls from "hls.js";
 import {publicHttps,type Subtitle} from "@/lib/addons";
-export default function NativeAddonVideo({url,kind,subtitles,onEnded,live=false}:{url:string;kind:"hls"|"ts"|"file";subtitles?:Subtitle[];onEnded?:()=>void;live?:boolean}){
+export default function NativeAddonVideo({url,kind,subtitles,onEnded,live=false,onFailure,onRetry}:{url:string;kind:"hls"|"ts"|"file";subtitles?:Subtitle[];onEnded?:()=>void;live?:boolean;onFailure?:()=>void;onRetry?:()=>void}){
+ const failureRef=useRef(onFailure);failureRef.current=onFailure;
  const videoRef=useRef<HTMLVideoElement>(null);const [error,setError]=useState("");const [retry,setRetry]=useState(0);const [audio,setAudio]=useState<{id:number;name:string}[]>([]);const [qualities,setQualities]=useState<{id:number;name:string}[]>([]);const hlsRef=useRef<Hls|null>(null);const [tracks,setTracks]=useState<{url:string;lang:string}[]>([]);
  useEffect(()=>{
   const video=videoRef.current;if(!video)return;let active=true;let destroy=()=>{};setError("");setAudio([]);setQualities([]);
-  const fail=()=>{if(active)setError("Não foi possível reproduzir esta fonte. Verifique o formato, codec e CORS.");};
-  video.addEventListener("error",fail);
+  let failed=false;
+  const fail=(detail?:string)=>{if(!active||failed)return;failed=true;setError(detail||"Não foi possível reproduzir esta fonte. O servidor ou codec pode ser incompatível.");failureRef.current?.();};
+  const videoError=()=>fail(video.error?.code===3?"O navegador não conseguiu decodificar o vídeo.":"Falha ao carregar vídeo.");
+  video.addEventListener("error",videoError);
   const start=()=>{void video.play().catch(()=>{});};
   const timer=window.setTimeout(()=>{if(video.readyState<2)fail();},25000);
   const ready=()=>{window.clearTimeout(timer);setError("");};
@@ -19,12 +22,12 @@ export default function NativeAddonVideo({url,kind,subtitles,onEnded,live=false}
     hls.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal)fail();});
     hls.attachMedia(video);hls.loadSource(url);destroy=()=>{hls.destroy();hlsRef.current=null;};
   }else if(kind==="ts"){
-    void import("mpegts.js").then(({default:mpegts})=>{if(!active)return;if(!mpegts.isSupported()){fail();return;}
-      const player=mpegts.createPlayer({type:"mpegts",isLive:live,url},{enableWorker:false,enableStashBuffer:!live});
-      destroy=()=>player.destroy();player.on(mpegts.Events.ERROR,fail);player.attachMediaElement(video);player.load();start();
-    }).catch(fail);
+    void import("mpegts.js").then(({default:mpegts})=>{if(!active)return;if(!mpegts.isSupported()){fail("Este navegador não oferece Media Source Extensions para MPEG-TS.");return;}
+      const player=mpegts.createPlayer({type:/\.flv(?:$|[?#])/i.test(url)?"flv":"mpegts",isLive:live,url,cors:true,withCredentials:false},{enableWorker:false,enableStashBuffer:true});
+      destroy=()=>player.destroy();player.on(mpegts.Events.ERROR,(type:string,detail:string)=>fail(/CODEC|FORMAT/.test(detail)?"Codec ou formato MPEG-TS incompatível com este navegador.":type==="NetworkError"?"Falha de conexão com a fonte MPEG-TS.":"Falha no processamento MPEG-TS."));player.attachMediaElement(video);player.load();start();
+    }).catch(()=>fail());
   }else{video.src=url;video.load();start();}
-  return()=>{active=false;window.clearTimeout(timer);video.removeEventListener("error",fail);video.removeEventListener("canplay",ready);destroy();video.pause();video.removeAttribute("src");video.load();};
+  return()=>{active=false;window.clearTimeout(timer);video.removeEventListener("error",videoError);video.removeEventListener("canplay",ready);destroy();video.pause();video.removeAttribute("src");video.load();};
  },[url,kind,retry,live]);
  useEffect(()=>{
    const controller=new AbortController();const urls:string[]=[];setTracks([]);
@@ -37,7 +40,7 @@ export default function NativeAddonVideo({url,kind,subtitles,onEnded,live=false}
  },[subtitles]);
  return <div className="flex h-full min-h-0 flex-col bg-black">
   <div className="relative min-h-0 flex-1"><video ref={videoRef} controls playsInline onEnded={onEnded} className="h-full w-full" >{tracks.map((t,i)=><track key={t.url} kind="subtitles" src={t.url} srcLang={t.lang} label={t.lang+" "+(i+1)}/>)}</video>
-  {error&&<div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/85 p-4 text-center"><p>{error}</p><button onClick={()=>setRetry(n=>n+1)} className="rounded bg-purple-600 px-4 py-2">Tentar novamente</button></div>}</div>
+  {error&&<div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/85 p-4 text-center"><p>{error}</p><button onClick={()=>{onRetry?.();setRetry(n=>n+1);}} className="rounded bg-purple-600 px-4 py-2">Tentar novamente</button></div>}</div>
   {(audio.length>1||qualities.length>1)&&<div className="flex flex-wrap gap-3 p-2 text-sm">{audio.length>1&&<label>Áudio <select className="bg-black" onChange={e=>{if(hlsRef.current)hlsRef.current.audioTrack=Number(e.target.value);}}>{audio.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}{qualities.length>1&&<label>Qualidade <select className="bg-black" defaultValue="-1" onChange={e=>{if(hlsRef.current)hlsRef.current.currentLevel=Number(e.target.value);}}><option value="-1">Automática</option>{qualities.map(q=><option key={q.id} value={q.id}>{q.name}</option>)}</select></label>}</div>}
  </div>;
 }

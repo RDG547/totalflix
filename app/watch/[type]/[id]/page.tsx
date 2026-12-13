@@ -22,7 +22,7 @@ export default function WatchPage() {
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [selectedEpisode, setSelectedEpisode] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
-  const [currentPlayer, setCurrentPlayer] = useState<PlayerType>('vidsrcsbs');
+  const [currentPlayer, setCurrentPlayer] = useState<PlayerType>('addons');
   const [playerError, setPlayerError] = useState(false);
 
   useEffect(() => {
@@ -78,6 +78,7 @@ export default function WatchPage() {
     : `o episódio ${selectedEpisode} da temporada ${selectedSeason}`;
 
   const players: { id: PlayerType; name: string }[] = [
+    { id: 'addons', name: 'Addons' },
     { id: 'megaembed', name: 'MegaEmbed' },
     { id: 'embedmovies', name: 'EmbedMovies' },
     { id: 'warezcdn', name: 'WarezCDN' },
@@ -91,7 +92,6 @@ export default function WatchPage() {
     { id: '2embed', name: '2Embed' },
     { id: 'superembed', name: 'SuperEmbed' },
     { id: 'primevicio', name: 'PrimeVicio' },
-    { id: 'addons', name: 'Addons' },
   ];
 
   return (
@@ -160,7 +160,7 @@ export default function WatchPage() {
             title={title}
           />
           {currentPlayer === 'addons' ? (
-            <AddonPlayer key={gateKey} tmdbId={Number(id)} type={type === 'tv' ? 'tv' : 'movie'} season={selectedSeason} episode={selectedEpisode}/>
+            <AddonPlayer key={gateKey} contentKey={gateKey} tmdbId={Number(id)} type={type === 'tv' ? 'tv' : 'movie'} season={selectedSeason} episode={selectedEpisode}/>
           ) : embedUrl ? (
             <iframe
               key={`${currentPlayer}-${embedUrl}`}

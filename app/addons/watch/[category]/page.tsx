@@ -4,9 +4,9 @@ import {useParams} from "next/navigation";
 import Link from "next/link";
 import {ArrowLeft,Puzzle,Radio} from "lucide-react";
 import {useAddons} from "@/hooks/useAddons";
-import {addonKey,catalogCategory,endpoint,queryStreams,readJson,streamKind,supports,type InstalledAddon,type Stream,type Subtitle,type AddonVideoItem} from "@/lib/addons";
+import {addonKey,catalogCategory,endpoint,queryStreams,readJson,streamKind,streamLabel,externalStreamUrl,supports,type InstalledAddon,type Stream,type Subtitle,type AddonVideoItem} from "@/lib/addons";
 import {LinkGate} from "@/components/LinkGate";
-import NativeAddonVideo from "@/components/NativeAddonVideo";
+import AddonPlayback from "@/components/AddonPlayback";
 
 type Selection={key:string;addon:string;type:string;id:string;name:string};
 type Meta={name?:string;description?:string;videos?:AddonVideoItem[]};
@@ -62,7 +62,7 @@ export default function AddonWatchPage(){
       {series&&(videos.length>0?<label className="block">Episódio <select className="ml-2 max-w-full rounded bg-black border border-purple-500/40 p-2" value={videoId} onChange={e=>setVideoId(e.target.value)}>{videos.map((v,i)=><option key={v.id+"-"+i} value={v.id}>{typeof v.season==="number"?"T"+v.season+" ":""}{typeof v.episode==="number"?"E"+v.episode+" ":""}{typeof v.title==="string"?v.title:"Episódio "+(i+1)}</option>)}</select></label>: /^(tt\d+|tmdb:\d+)$/.test(selection.id)&&<div className="flex flex-wrap gap-4">{([["Temporada",season,setSeason],["Episódio",episode,setEpisode]] as const).map(([label,value,update])=><label key={label}>{label} <input type="number" min={1} max={999} value={value} onChange={e=>update(Math.min(999,Math.max(1,Number(e.target.value)||1)))} className="w-20 rounded border border-purple-500/40 bg-black p-2"/></label>)}</div>)}
       <div className="relative min-h-[300px] aspect-video overflow-hidden rounded-xl border border-purple-500/30 bg-black">
         <LinkGate key={gateKey+":"+videoId} contentKey={gateKey} label={category==="tv"?"este canal":"este conteúdo"}>
-          <Sources key={selection.key+"|"+ids.join("|")} addon={addon} type={selection.type} ids={ids} live={category==="tv"} onNext={series&&videos.length>0&&videos.findIndex(v=>v.id===videoId)<videos.length-1?()=>setVideoId(videos[videos.findIndex(v=>v.id===videoId)+1].id):undefined}/>
+          <Sources key={selection.key+"|"+ids.join("|")} contentKey={gateKey} addon={addon} type={selection.type} ids={ids} live={category==="tv"} onNext={series&&videos.length>0&&videos.findIndex(v=>v.id===videoId)<videos.length-1?()=>setVideoId(videos[videos.findIndex(v=>v.id===videoId)+1].id):undefined}/>
         </LinkGate>
       </div>
       {fallback&&<Link className="text-sm text-purple-300 underline" href={fallback}>Ver detalhes e demais players do TotalFlix</Link>}
@@ -70,12 +70,12 @@ export default function AddonWatchPage(){
     </>}
   </div></main>;
 }
-function Sources({addon,type,ids,live,onNext}:{addon:InstalledAddon;type:string;ids:string[];live:boolean;onNext?:()=>void}){
+function Sources({addon,type,ids,live,onNext,contentKey}:{contentKey:string;addon:InstalledAddon;type:string;ids:string[];live:boolean;onNext?:()=>void}){
  const {addons}=useAddons();const signature=JSON.stringify(addons);
- const [streams,setStreams]=useState<Stream[]>([]);const [selected,setSelected]=useState<Stream|null>(null);const [subtitles,setSubtitles]=useState<Subtitle[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [retry,setRetry]=useState(0);const [format,setFormat]=useState<"auto"|"hls"|"ts"|"file">("auto");
+ const [streams,setStreams]=useState<Stream[]>([]);const [selected,setSelected]=useState<Stream|null>(null);const [subtitles,setSubtitles]=useState<Subtitle[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [retry,setRetry]=useState(0);
  const idsKey=JSON.stringify(ids);
  useEffect(()=>{
-  const controller=new AbortController();setLoading(true);setError("");setStreams([]);setSelected(null);setSubtitles([]);setFormat("auto");
+  const controller=new AbortController();setLoading(true);setError("");setStreams([]);setSelected(null);setSubtitles([]);
   const installed=JSON.parse(signature) as InstalledAddon[];
   const all=[addon,...installed.filter(a=>a.url!==addon.url)];
   const parsedIds=JSON.parse(idsKey) as string[];
@@ -83,11 +83,11 @@ function Sources({addon,type,ids,live,onNext}:{addon:InstalledAddon;type:string;
   if(!live){const jobs=all.flatMap(a=>{const id=parsedIds.find(i=>supports(a,"subtitles",type,i));return id?[readJson<{subtitles?:Subtitle[]}>(endpoint(a,"subtitles",type,id),controller.signal)]:[];});void Promise.allSettled(jobs).then(r=>{if(!controller.signal.aborted)setSubtitles(r.flatMap(x=>x.status==="fulfilled"&&Array.isArray(x.value.subtitles)?x.value.subtitles.filter(s=>s&&typeof s.url==="string"):[]).slice(0,30));});}
   return()=>controller.abort();
  },[addon,type,idsKey,signature,retry,live]);
- const kind=selected?streamKind(selected):"unsupported";
+ 
  return <div className="flex h-full min-h-0 flex-col overflow-hidden">
-  {selected?.url&&kind!=="unsupported"?<><div className="flex flex-wrap items-center gap-3 p-2 text-sm"><button className="rounded bg-purple-600 px-3 py-1" onClick={()=>{setSelected(null);setFormat("auto");}}>Trocar fonte</button><span>{selected.addon}</span><label>Formato <select className="bg-black" value={format} onChange={e=>setFormat(e.target.value as typeof format)}><option value="auto">Automático</option><option value="hls">HLS</option><option value="ts">MPEG-TS</option><option value="file">Vídeo direto</option></select></label></div><div className="min-h-0 flex-1"><NativeAddonVideo url={selected.url} kind={format==="auto"?kind:format} live={live} subtitles={subtitles} onEnded={onNext}/></div></>:<div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
+  {selected?<AddonPlayback stream={selected} contentKey={contentKey} live={live} subtitles={subtitles} onNext={onNext} onBack={()=>setSelected(null)}/>:<div className="min-h-0 flex-1 space-y-3 overflow-auto p-4">
    <h2 className="font-bold">Fontes dos addons</h2>{loading&&<p>Carregando fontes...</p>}{error&&<p role="alert">{error}</p>}{!loading&&<button className="text-sm text-purple-300 underline" onClick={()=>setRetry(n=>n+1)}>Atualizar fontes</button>}
-   {streams.map((s,i)=>{const k=streamKind(s);return <button key={i} disabled={k==="unsupported"} className="block w-full rounded-lg border border-purple-500/30 bg-white/5 p-3 text-left disabled:opacity-50" onClick={()=>setSelected(s)}><span className="flex items-center gap-1 font-semibold"><Puzzle className="h-4 w-4"/> {s.addon}</span><span className="block whitespace-pre-line break-words text-sm">{typeof s.name==="string"?s.name:""} {typeof s.title==="string"?s.title:typeof s.description==="string"?s.description:""}</span><span className="text-xs text-purple-300">{k==="unsupported"?"Fonte não compatível com o navegador":k.toUpperCase()}</span></button>;})}
+   {streams.map((s,i)=>{const k=streamKind(s);return <button key={i} disabled={k==="unsupported"&&!externalStreamUrl(s)} className="block w-full rounded-lg border border-purple-500/30 bg-white/5 p-3 text-left disabled:opacity-50" onClick={()=>setSelected(s)}><span className="flex items-center gap-1 font-semibold"><Puzzle className="h-4 w-4"/> {s.addon}</span><span className="block whitespace-pre-line break-words text-sm">{typeof s.name==="string"?s.name:""} {typeof s.title==="string"?s.title:typeof s.description==="string"?s.description:""}</span><span className="text-xs text-purple-300">{streamLabel(s)}</span></button>;})}
   </div>}
  </div>;
 }

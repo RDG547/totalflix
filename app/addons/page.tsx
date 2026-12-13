@@ -3,6 +3,7 @@ import {useState} from "react";
 import {Puzzle,RefreshCw,Trash2,ChevronUp,ChevronDown,Link2,PackageCheck,Plus} from "lucide-react";
 import {useAddons} from "@/hooks/useAddons";
 import {loadManifest,type InstalledAddon} from "@/lib/addons";
+import AddonArtwork from "@/components/AddonArtwork";
 export default function AddonsPage(){
   const {personal,loading,error,save,reload}=useAddons();
   const [url,setUrl]=useState("");const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
@@ -22,7 +23,7 @@ export default function AddonsPage(){
     {(message||error)&&<p role="status" className="text-sm text-purple-300">{message||error} {error&&<button onClick={()=>void reload()} className="underline">Tentar novamente</button>}</p>}
     <h2 className="flex items-center gap-2 text-xl font-semibold"><PackageCheck className="h-5 w-5 text-purple-400" aria-hidden="true"/> Instalados</h2>
     {loading?<p>Carregando...</p>:list.length===0?<p className="text-gray-400">Nenhum addon instalado.</p>:list.map((a,i)=><div key={a.url} className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/5 p-4 sm:flex-row sm:items-center">
-      <div className="min-w-0 flex-1"><h3 className="break-words font-semibold">{a.manifest.name} <span className="text-xs text-gray-400">v{a.manifest.version}</span></h3><p className="break-words text-sm text-gray-400">{a.manifest.description}</p><p className="text-xs text-purple-300">{a.manifest.resources.map(r=>typeof r==="string"?r:r.name).join(" · ")}</p></div>
+      <div className="flex min-w-0 flex-1 items-center gap-4"><AddonArtwork addon={a}/><div className="min-w-0 flex-1"><h3 className="break-words font-semibold">{a.manifest.name} <span className="text-xs text-gray-400">v{a.manifest.version}</span></h3><p className="break-words text-sm text-gray-400">{a.manifest.description}</p><p className="text-xs text-purple-300">{a.manifest.resources.map(r=>typeof r==="string"?r:r.name).join(" · ")}</p></div></div>
       <div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2"><input type="checkbox" checked={a.enabled} disabled={busy} onChange={e=>void change(()=>update(i,{...a,enabled:e.target.checked}))}/> Ativo</label>
       <button aria-label="Subir" disabled={busy||i===0} onClick={()=>void reorder(i,-1)}><ChevronUp/></button><button aria-label="Descer" disabled={busy||i===list.length-1} onClick={()=>void reorder(i,1)}><ChevronDown/></button>
       <button aria-label="Atualizar addon" disabled={busy} onClick={()=>void change(async()=>{const next=await loadManifest(a.url);await update(i,{...next,enabled:a.enabled});})}><RefreshCw size={18}/></button>
