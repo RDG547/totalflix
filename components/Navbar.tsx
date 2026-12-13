@@ -296,7 +296,7 @@ export function Navbar() {
                       onClick={() => setShowMovieDropdown(false)}
                     >
                       <span className="flex items-center gap-2"><GenreIcon genreId={genre.id} />{genre.name}</span>
-                      <span className="text-xs text-gray-500 ml-4">
+                      <span className="text-xs text-gray-500 ml-4" title={genreCountTitle(genreCounts["movie:"+genre.id])}>
                         {formatGenreCount(genreCounts["movie:"+genre.id])}
                       </span>
                     </Link>
@@ -334,7 +334,7 @@ export function Navbar() {
                     onClick={() => setShowTvDropdown(false)}
                   >
                     <span className="flex items-center gap-2"><GenreIcon genreId={10759} />Ação &amp; Aventura</span>
-                    <span className="text-xs text-gray-500 ml-4">
+                    <span className="text-xs text-gray-500 ml-4" title={genreCountTitle(genreCounts["tv:10759"])}>
                       {formatGenreCount(genreCounts["tv:10759"])}
                     </span>
                   </Link>
@@ -348,7 +348,7 @@ export function Navbar() {
                         onClick={() => setShowTvDropdown(false)}
                       >
                         <span className="flex items-center gap-2"><GenreIcon genreId={genre.id} />{genre.name}</span>
-                        <span className="text-xs text-gray-500 ml-4">
+                        <span className="text-xs text-gray-500 ml-4" title={genreCountTitle(genreCounts["tv:"+genre.id])}>
                           {formatGenreCount(genreCounts["tv:"+genre.id])}
                         </span>
                       </Link>
@@ -632,7 +632,7 @@ export function Navbar() {
                         onClick={() => setIsMenuOpen(false)}
                       >
                         <span className="flex items-center gap-2"><GenreIcon genreId={genre.id} />{genre.name}</span>
-                        <span className="text-xs text-gray-500">
+                        <span className="text-xs text-gray-500" title={genreCountTitle(genreCounts["movie:"+genre.id])}>
                           {formatGenreCount(genreCounts["movie:"+genre.id])}
                         </span>
                       </Link>
@@ -665,7 +665,7 @@ export function Navbar() {
                       onClick={() => setIsMenuOpen(false)}
                     >
                       <span className="flex items-center gap-2"><GenreIcon genreId={10759} />Ação &amp; Aventura</span>
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-gray-500" title={genreCountTitle(genreCounts["tv:10759"])}>
                         {formatGenreCount(genreCounts["tv:10759"])}
                       </span>
                     </Link>
@@ -679,7 +679,7 @@ export function Navbar() {
                           onClick={() => setIsMenuOpen(false)}
                         >
                           <span className="flex items-center gap-2"><GenreIcon genreId={genre.id} />{genre.name}</span>
-                          <span className="text-xs text-gray-500">
+                          <span className="text-xs text-gray-500" title={genreCountTitle(genreCounts["tv:"+genre.id])}>
                             {formatGenreCount(genreCounts["tv:"+genre.id])}
                           </span>
                         </Link>

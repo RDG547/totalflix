@@ -68,7 +68,6 @@ export function GenrePagination({
         `/api/genre?type=movie&genreId=${genreId}&page=${moviePage + 1}`
       );
       if (!response.ok) throw new Error("Não foi possível carregar a categoria.");
-      if (!response.ok) throw new Error("Não foi possível carregar a categoria.");
       const data = await response.json();
       setMovies([...movies, ...data.results]);
       setMoviePage(moviePage + 1);
