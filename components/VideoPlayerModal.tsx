@@ -12,6 +12,7 @@ import {
   type VideoPlayer,
 } from "@/lib/tmdb";
 import TorrentPlayer from "./TorrentPlayer";
+import AddonPlayer from "./AddonPlayer";
 import { usePlayer } from "@/contexts/PlayerContext";
 import { LinkGate } from "@/components/LinkGate";
 import {
@@ -191,6 +192,7 @@ const PLAYER_OPTIONS: Array<{ id: VideoPlayer; name: string; icon: string }> = [
   { id: "2embed", name: "2Embed", icon: "🎞️" },
   { id: "superembed", name: "SuperEmbed", icon: "⭐" },
   { id: "smashystream", name: "Smashy", icon: "💥" },
+  { id: "addons", name: "Addons", icon: "🧩" },
   { id: "webtorrent", name: "WebTorrent (P2P)", icon: "⚡" },
 ];
 
@@ -615,7 +617,9 @@ export function VideoPlayerModal({
               itemKey={type === "movie" ? String(tmdbId) : `${tmdbId}:s${selectedSeason}e${selectedEpisode}`}
               title={title}
             />
-            {selectedPlayer === "webtorrent" ? (
+            {selectedPlayer === "addons" ? (
+              <AddonPlayer key={gateKey} tmdbId={tmdbId} type={type} season={selectedSeason} episode={selectedEpisode} onNext={type === "tv" && episodes.some(e => e.episode_number === selectedEpisode + 1) ? () => setSelectedEpisode(selectedEpisode + 1) : undefined}/>
+            ) : selectedPlayer === "webtorrent" ? (
               <TorrentPlayer
                 poster={posterPath ? getImageUrl(posterPath) : undefined}
                 tmdbId={tmdbId}

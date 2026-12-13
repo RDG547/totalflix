@@ -151,7 +151,7 @@ export const getBackdropUrl = (path: string, size: "w780" | "w1280" | "original"
   return `${TMDB_IMAGE_BASE_URL}/${size}${path}`;
 };
 
-export type VideoPlayer = "megaembed" | "embedplay" | "superflixapi" | "vidsrcsbs" | "vidsrcmeRu" | "vidsrcmeSu" | "vidsrcMeRu" | "vidsrcMeSu" | "vidsrcEmbedRu" | "vidsrcEmbedSu" | "vsrcSu" | "vidsrcTo" | "vidapi" | "2embed" | "superembed" | "smashystream" | "embedmovies" | "warezcdn" | "primevicio" | "webtorrent";
+export type VideoPlayer = "megaembed" | "embedplay" | "superflixapi" | "vidsrcsbs" | "vidsrcmeRu" | "vidsrcmeSu" | "vidsrcMeRu" | "vidsrcMeSu" | "vidsrcEmbedRu" | "vidsrcEmbedSu" | "vsrcSu" | "vidsrcTo" | "vidapi" | "2embed" | "superembed" | "smashystream" | "embedmovies" | "warezcdn" | "primevicio" | "webtorrent" | "addons";
 
 /** Gera a URL do player para o conteúdo e episódio selecionados. */
 export const getPlayerUrl = (

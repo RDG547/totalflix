@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button";
 import { LinkGate } from "@/components/LinkGate";
 import { buildMovieGateKey, buildSeriesGateKey } from "@/lib/linkGate";
 import { ConsumptionTracker } from "@/components/ConsumptionTracker";
+import AddonPlayer from "@/components/AddonPlayer";
 import { EpisodeWatchControls } from "@/components/EpisodeWatchControls";
 
-type PlayerType = 'vidsrcsbs' | 'vidsrcEmbedRu' | 'vidsrcEmbedSu' | 'vidsrcTo' | 'vidapi' | 'megaembed' | 'embedplay' | 'superflixapi' | '2embed' | 'superembed' | 'embedmovies' | 'warezcdn' | 'primevicio';
+type PlayerType = 'vidsrcsbs' | 'vidsrcEmbedRu' | 'vidsrcEmbedSu' | 'vidsrcTo' | 'vidapi' | 'megaembed' | 'embedplay' | 'superflixapi' | '2embed' | 'superembed' | 'embedmovies' | 'warezcdn' | 'primevicio' | 'addons';
 
 export default function WatchPage() {
   const params = useParams<{ type: string; id: string }>();
@@ -90,6 +91,7 @@ export default function WatchPage() {
     { id: '2embed', name: '2Embed' },
     { id: 'superembed', name: 'SuperEmbed' },
     { id: 'primevicio', name: 'PrimeVicio' },
+    { id: 'addons', name: 'Addons' },
   ];
 
   return (
@@ -157,7 +159,9 @@ export default function WatchPage() {
             itemKey={type === "tv" ? `${id}:s${selectedSeason}e${selectedEpisode}` : id}
             title={title}
           />
-          {embedUrl ? (
+          {currentPlayer === 'addons' ? (
+            <AddonPlayer key={gateKey} tmdbId={Number(id)} type={type === 'tv' ? 'tv' : 'movie'} season={selectedSeason} episode={selectedEpisode}/>
+          ) : embedUrl ? (
             <iframe
               key={`${currentPlayer}-${embedUrl}`}
               src={embedUrl}

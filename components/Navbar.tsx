@@ -376,6 +376,7 @@ export function Navbar() {
               <Radio className="w-4 h-4" />
               TV ao Vivo
             </Link>
+            <Link href="/addons" className="text-gray-300 hover:text-purple-400 transition-colors">Addons</Link>
           </div>
 
           {/* Search */}
@@ -710,6 +711,7 @@ export function Navbar() {
                 <Radio className="w-4 h-4" />
                 TV ao Vivo
               </Link>
+              <Link href="/addons" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-2 text-gray-300 hover:text-purple-400 py-2">Addons</Link>
 
               {canInstallApp && (
                 <button

@@ -24,7 +24,8 @@ const IFRAME_OVERLAY_TIMEOUT_MS = 4_000;
 const isYouTubeUrl = (url: string) => /(?:youtube\.com|youtu\.be)/i.test(url);
 const isHlsUrl = (url: string) => /(?:\.m3u8?|format=m3u8|type=hls)(?:$|[?#&])/i.test(url);
 const isDirectVideoUrl = (url: string) => /\.(?:mp4|webm|ogv|ogg|mov)(?:$|[?#])/i.test(url);
-const isDirectMediaUrl = (url: string) => isHlsUrl(url) || isDirectVideoUrl(url);
+const isTsUrl = (url: string) => /(?:\.(?:ts|m2ts|mts)|[?&](?:format|type|output)=(?:ts|mpegts))(?=$|[?#&])/i.test(url);
+const isDirectMediaUrl = (url: string) => isHlsUrl(url) || isDirectVideoUrl(url) || isTsUrl(url);
 const buildProxyUrl = (url: string) => `/api/tv-proxy?url=${encodeURIComponent(url)}`;
 
 export function TVPlayerModal({ isOpen, onClose, channel }: TVPlayerModalProps) {
@@ -235,7 +236,19 @@ export function TVPlayerModal({ isOpen, onClose, channel }: TVPlayerModalProps) 
     video.addEventListener("playing", handleReady);
     video.addEventListener("error", handleVideoError);
 
-    if (isHlsUrl(currentStreamUrl) && Hls.isSupported()) {
+    let active = true;
+    let destroyTs = () => {};
+    if (isTsUrl(currentStreamUrl)) {
+      void import("mpegts.js").then(({default: mpegts}) => {
+        if (!active) return;
+        if (!mpegts.isSupported()) { handleVideoError(); return; }
+        const ts = mpegts.createPlayer({type:"mpegts",isLive:true,url:currentStreamUrl.startsWith("https:") ? currentStreamUrl : proxiedUrl},{enableWorker:false,enableStashBuffer:false});
+        destroyTs = () => ts.destroy();
+        ts.on(mpegts.Events.ERROR,handleVideoError);
+        ts.attachMediaElement(video); ts.load();
+        void video.play().catch(()=>{});
+      }).catch(()=>{if(active)handleVideoError();});
+    } else if (isHlsUrl(currentStreamUrl) && Hls.isSupported()) {
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: true,
@@ -280,6 +293,8 @@ export function TVPlayerModal({ isOpen, onClose, channel }: TVPlayerModalProps) 
 
     return () => {
       window.clearTimeout(timeout);
+      active = false;
+      destroyTs();
       video.removeEventListener("loadedmetadata", handleReady);
       video.removeEventListener("canplay", handleReady);
       video.removeEventListener("playing", handleReady);
