@@ -21,6 +21,7 @@ function prepare(name,dependencies,copy){
 prepare("torrent",{"webtorrent":"3.0.21"},(modules,target)=>{
  const dist=path.join(modules,"webtorrent","dist");
  for(const name of ["webtorrent.min.js","sw.min.js"])fs.copyFileSync(path.join(dist,name),path.join(target,name));
+ for(const name of ["player.html","player.js"])fs.copyFileSync(path.join(process.cwd(),"scripts","browser-torrent",name),path.join(target,name));
 });
 prepare("ffmpeg",{"@ffmpeg/ffmpeg":"0.12.15","@ffmpeg/core":"0.12.10"},(modules,target)=>{
  const api=path.join(modules,"@ffmpeg","ffmpeg","dist","esm");const core=path.join(modules,"@ffmpeg","core","dist","esm");

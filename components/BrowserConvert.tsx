@@ -25,9 +25,8 @@ export default function BrowserConvert({url,onReady,onClose}:{url:string;onReady
    await ff.writeFile("input",data);
    setStatus("Convertendo vídeo e áudio...");
    ff.on("progress",({progress})=>{if(active.current&&Number.isFinite(progress))setStatus("Convertendo: "+Math.round(Math.max(0,Math.min(1,progress))*100)+"%");});
-   let code=await ff.exec(["-i","input","-map","0:v:0","-map","0:a:0?","-c:v","copy","-c:a","aac","-movflags","+faststart","-y","remux.mp4"],45000);
-   let output:string="remux.mp4";
-   if(code!==0){output="output.mp4";setStatus("Convertendo para H.264 e AAC...");code=await ff.exec(["-i","input","-map","0:v:0","-map","0:a:0?","-vf","scale=w='min(1280,iw)':h=-2","-c:v","libx264","-preset","ultrafast","-crf","25","-c:a","aac","-movflags","+faststart","-y",output],90000);}
+   const output="output.mp4";setStatus("Convertendo para H.264 e AAC...");
+   const code=await ff.exec(["-i","input","-map","0:v:0","-map","0:a:0?","-vf","scale=w='min(1280,iw)':h=-2","-c:v","libx264","-preset","ultrafast","-crf","25","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart","-y",output],120000);
    if(code!==0||c.signal.aborted)throw Error("Não foi possível converter dentro do limite do dispositivo.");
    const result=await ff.readFile(output);if(typeof result==="string"||!result.length||result.length>96*1024*1024)throw Error("Vídeo convertido inválido ou muito grande.");
    const copy=new Uint8Array(result.length);copy.set(result);
