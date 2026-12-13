@@ -40,7 +40,7 @@ export function TVPlayerModal({ isOpen, onClose, channel }: TVPlayerModalProps) 
   const modalRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoElement,setVideoElement] = useState<HTMLVideoElement|null>(null);
   const attachVideo = useCallback((node:HTMLVideoElement|null)=>{videoRef.current=node;setVideoElement(node);},[]);
   const hlsRef = useRef<Hls | null>(null);
@@ -301,7 +301,8 @@ export function TVPlayerModal({ isOpen, onClose, channel }: TVPlayerModalProps) 
       video.removeEventListener("canplay", handleReady);
       video.removeEventListener("playing", handleReady);
       video.removeEventListener("error", handleVideoError);
-      clearPlayer();
+      if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
+      video.pause(); video.removeAttribute("src"); video.load();
     };
   }, [clearPlayer, currentStreamUrl, isOpen, retryCount, useIframe, videoElement]);
 
